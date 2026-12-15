@@ -1,12 +1,15 @@
 # Ragazzo 360°
 
-Interactieve mock-up van een open pizzadoos. Sleep om te draaien, kies een aanzicht of bekijk een stapel van vijf dozen.
+Interactieve mock-up van een pizzadoos met afneembaar deksel. Sleep om te draaien, kies een aanzicht of bekijk een stapel van vijf dozen.
 
 ## Lokaal bekijken
 
 Voer `python3 -m http.server 8000` uit in de projectmap en open http://localhost:8000. Er zijn geen externe afhankelijkheden.
 
 ## Ontwerp
+
+- `deksel.webp` bevat de bovenkant. Gebruik **Deksel** om deze te tonen of te verbergen.
+- **Mono packaging** vervangt de QR-code door een voorbeeldetiket. De ingrediënten zijn fictief en moeten vóór productie worden vervangen.
 
 - `naam.webp` bevat de voor- en achterkant.
 - `tafel.webp` bevat de zijkanten.

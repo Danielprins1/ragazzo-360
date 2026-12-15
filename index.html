@@ -1,15 +1,54 @@
 <!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ragazzo</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f3eb;color:#104c89;font:15px Arial,sans-serif;height:100dvh;display:flex;flex-direction:column;overflow:hidden}footer,nav,aside{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}main{position:relative;flex:1;min-height:0;background:radial-gradient(ellipse,#fffef9,transparent 76%)}canvas{width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}footer{padding:0 10px 24px;flex-direction:column;gap:14px}button{border:1px solid #164e8b36;background:transparent;color:inherit;padding:11px 16px;border-radius:30px;font:600 14px Arial;cursor:pointer}button:hover{background:#e8e5dc}button.on{color:white;background:#154e8c}aside{gap:15px}input{accent-color:#154e8c;width:110px}small{color:#566a7b} @media(max-width:600px){button{padding:10px;font-size:12px}aside{gap:7px}input{width:80px}footer{gap:10px}}
-button{touch-action:manipulation}body{overflow:auto}main{min-height:220px}footer{padding-bottom:max(16px,env(safe-area-inset-bottom))}nav button{padding:9px 10px}@media(max-width:500px){nav{gap:3px}nav button{padding:9px 6px;font-size:11px}aside{gap:5px}}</style>
+button{touch-action:manipulation}body{overflow:auto}main{min-height:220px}footer{padding-bottom:max(16px,env(safe-area-inset-bottom))}nav button{padding:9px 10px}@media(max-width:500px){nav{gap:3px}nav button{padding:9px 6px;font-size:11px}aside{gap:5px}}.options{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.options button{display:flex;align-items:center;gap:9px;background:#fffdf6}
+.options button:before{content:"";width:30px;height:18px;border-radius:20px;background:radial-gradient(circle at 9px 9px,white 6px,transparent 7px),#97a8b8}
+.options button[aria-pressed=true]:before{background:radial-gradient(circle at 21px 9px,white 6px,transparent 7px),#0a5095}
+.options button[aria-pressed=true]{border-color:#0a5095}
+@media(max-width:370px){.options{gap:4px}.options button{padding:9px}}
+</style>
 
 <main><canvas aria-label="Draaibare pizzadoos" tabindex="0"></canvas></main>
 <footer><small>Sleep om te draaien</small>
+<div class="options"><button id="cover" aria-pressed="true">Deksel</button><button id="retail" aria-pressed="false">Mono packaging</button></div>
 <nav></nav><aside><button id="stack">Stapel van 5</button><button id="spin">↻ Automatisch</button><label>− <input aria-label="Zoom" id="zoom" type="range" min="60" max="190" value="100"> +</label></aside></footer>
 <script>
 const cv=document.querySelector('canvas'), c=cv.getContext('2d'),img=new Image(),pi=Math.PI,rad=pi/180;
 let yaw=-30,pitch=39,count=1,auto=false,goal=null,drag=null,prev=0;
 const views={'3D':[-30,39],Voor:[0,0],Rechts:[-90,0],Achter:[180,0],Links:[90,0],Boven:[0,90],Onder:[0,-90]};
+const cover=document.getElementById('cover'), retail=document.getElementById('retail');
+let closed=true,mono=false;
+function selectView(name){
+ Array.from(document.querySelectorAll('nav button')).find(b=>b.textContent===name).click();
+}
+cover.onclick=()=>{
+ closed=!closed;
+ cover.setAttribute('aria-pressed',String(closed));
+ if(pitch<12)selectView('3D');
+ draw();
+};
+retail.onclick=()=>{
+ mono=!mono;
+ retail.setAttribute('aria-pressed',String(mono));
+ selectView('Onder');
+};
+function label(){
+ c.save();c.translate(0,1000);c.scale(1,-1);
+ c.fillStyle='#fcf8e5';c.fillRect(0,0,1000,1000);
+ c.fillStyle='#045099';
+ for(const y of [62,894])for(let i=0;i<40;i++)c.fillRect(60+i*22,y+(i%2)*22,22,22);
+ c.font='bold 34px Arial';c.fillText('RAGAZZO',85,216);
+ c.textAlign='right';c.font='bold 29px Arial';c.fillText('VOORBEELDETIKET',915,216);
+ c.textAlign='left';c.fillRect(85,250,830,4);
+ c.font='bold 76px Georgia';c.fillText('Pizza Margherita',85,365,830);
+ c.font='bold 40px Arial';c.fillText('Ingrediënten',85,479);
+ c.font='38px Arial';
+ ['TARWEbloem, water, tomaten,','mozzarella (MELK, zout, zuursel,','stremsel), olijfolie, zout, gist en basilicum.'].forEach((line,i)=>c.fillText(line,85,548+i*54,830));
+ c.fillRect(85,741,830,3);
+ c.font='bold 30px Arial';c.fillText('Voorbeeld voor de mock-up',85,805);
+ c.restore();
+}
 function stop(){goal=null;auto=false;spin.classList.remove('on');spin.textContent='↻ Automatisch';document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'))}
 for(const [title,[a,b]] of Object.entries(views)){
  let btn=document.createElement('button');btn.textContent=title;document.querySelector('nav').append(btn);
@@ -27,7 +66,7 @@ function loop(t){let dt=Math.min(50,t-prev);prev=t;if(auto){yaw-=dt*.024;draw()}
 function resize(){let d=Math.min(3,devicePixelRatio);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;draw()}
 const qrRows=["1111111010010101101111111", "1000001001111110001000001", "1011101000011000001011101", "1011101010111110101011101", "1011101011100011001011101", "1000001010011110101000001", "1111111010101010101111111", "0000000010001011100000000", "1000101111000001111111001", "0001110101101001100011010", "1010001101100101101001100", "0001110110100001001010110", "0100101001100001011101111", "1100100001101001100010010", "0010001110011101001111100", "0000100100010000010110110", "1101111111001001111111100", "0000000011100110100010000", "1111111011100000101010000", "1000001001101010100011111", "1011101010110110111111111", "1011101000101011011100111", "1011101000111110001001010", "1000001000010101011111110", "1111111011001101011000111"];
 function draw(){
- if(!img.naturalWidth || !side.naturalWidth || !pizza.naturalWidth)return;
+ if(!img.naturalWidth || !side.naturalWidth || !pizza.naturalWidth || !lid.naturalWidth)return;
  const W=cv.width,H=cv.height,A=yaw*rad,B=pitch*rad,x=Math.cos(A),z=Math.sin(A),s=Math.sin(B),k=Math.cos(B),h=.212,step=h+.005,T=step*count,
  scale=Math.min(W*.93/Math.max(1.05,Math.abs(x)+Math.abs(z)),H*.86/Math.max(.82,(Math.abs(x)+Math.abs(z))*Math.abs(s)+T*k))*zoom.value/100;
  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);
@@ -42,6 +81,7 @@ function draw(){
  const sides=[[0,1],[1,0],[0,-1],[-1,0]].map(([u,w],l)=>({l,n:w*x-u*z,p:(r,v,q=.5)=>[q*u+r*w,v,q*w-r*u]}));
  function floor(y,inside){panel([-.5,y,-.5],[.5,y,-.5],[-.5,y,.5],()=>{
  if(inside)c.drawImage(pizza,0,0,1000,1000);
+ else if(mono)label();
  else {
    c.fillStyle='#FCF8E5';c.fillRect(0,0,1000,1000);
    c.save(); c.translate(500,500); c.scale(10,-10);
@@ -68,11 +108,16 @@ function draw(){
  });
  if(s>=0)panel(p(-.5,top),p(.5,top),p(-.5,top,.494),'#f8e9d2')
  }
- if(s<0)floor(base,false)
+ if(s<0)floor(base,false);
+ if(closed){
+   const edge=top+.004;
+   for(const {n,p} of sides)if(n>0)panel(p(-.5,edge),p(.5,edge),p(-.5,top),'#e1d7bc');
+   if(s>0)panel([-.5,edge,-.5],[.5,edge,-.5],[-.5,edge,.5],()=>c.drawImage(lid,0,0,1000,1000));
+ }
  }
 }
-const side=new Image(),pizza=new Image();
-side.onload=pizza.onload=img.onload=resize;
-side.src='tafel.webp?v=184848';pizza.src='pizza.webp';img.src='naam.webp?v=184649';
+const lid=new Image(),side=new Image(),pizza=new Image();
+lid.onload=side.onload=pizza.onload=img.onload=resize;
+lid.src='deksel.webp';side.src='tafel.webp?v=184848';pizza.src='pizza.webp';img.src='naam.webp?v=184649';
 resize();requestAnimationFrame(loop);window.onresize=resize;
 </script></html>
